@@ -1,0 +1,13 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+.pyinstaller-cache/
+build/
+dist/
+
+# Local documents and generated outputs may contain private content.
+*.docx
+*_formatted.docx
+
+# Local executable build artifact.
+word_formatter
