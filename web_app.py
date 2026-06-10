@@ -9,6 +9,7 @@ from pathlib import Path
 from urllib.parse import quote
 import cgi
 import html
+import os
 import tempfile
 import threading
 import time
@@ -789,7 +790,8 @@ def open_browser():
 
 def main():
     server = ThreadingHTTPServer((HOST, PORT), FormatterHandler)
-    threading.Thread(target=open_browser, daemon=True).start()
+    if not os.environ.get("DOC_FORMATTER_NO_AUTO_OPEN"):
+        threading.Thread(target=open_browser, daemon=True).start()
     print(f"Word 文档格式化工具已启动: http://{HOST}:{PORT}/")
     print("按 Ctrl+C 停止服务。")
     try:

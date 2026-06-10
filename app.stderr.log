@@ -1,0 +1,2 @@
+C:\Users\kongz\Desktop\doc_formatter-main\doc_formatter-main\web_app.py:565: SyntaxWarning: invalid escape sequence '\.'
+  let outputName = file.name.replace(/\.docx$/i, '_formatted.docx');

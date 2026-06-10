@@ -4,7 +4,7 @@
 Word文档格式修改工具
 根据标准模板自动修改Word文档格式
 
-作者: 文档管理专员
+作者: Zeni Kong
 版本: 1.1.0
 日期: 2026-03-17
 """
@@ -18,6 +18,12 @@ import copy
 import re
 import sys
 import os
+
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(errors="replace")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(errors="replace")
 
 
 # ==================== 格式配置 ====================
@@ -556,7 +562,7 @@ def format_word_document(input_path, output_path=None, config_overrides=None):
     
     # 输出统计
     print("\n" + "="*50)
-    print("✅ 格式修改完成!")
+    print("格式修改完成!")
     print("="*50)
     print(f"章标题: {formatted_count['chapter']} 个")
     print(f"节标题: {formatted_count['section']} 个")
@@ -584,7 +590,7 @@ if __name__ == '__main__':
         result = format_word_document(input_file, output_file)
         print(f"\n输出文件: {result}")
     except Exception as e:
-        print(f"❌ 错误: {e}")
+        print(f"错误: {e}")
         import traceback
         traceback.print_exc()
         sys.exit(1)
