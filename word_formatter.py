@@ -59,6 +59,7 @@ FORMAT_CONFIG = {
         'text_font': '宋体',
         'size': 10.5,  # pt (五号)
         'alignment': WD_ALIGN_PARAGRAPH.LEFT,
+        'bold': False,
     },
     'article_title': {
         # 3级条标题：X.X.X 格式，后面是空格+文字（如"1.1.1 适用范围"）
@@ -186,13 +187,6 @@ def set_chinese_font(run, font_name, font_size=None, bold=None):
     rFonts.set(qn('w:cs'), font_name)
     rFonts.set(qn('w:hint'), 'eastAsia')
     
-    # 如果不加粗，移除XML中的加粗标记
-    if bold is not None and not bold:
-        b = rPr.find(qn('w:b'))
-        if b is not None:
-            rPr.remove(b)
-
-
 def set_latin_font(run, font_name, font_size=None, bold=None):
     """设置西文字体。"""
     run.font.name = font_name
@@ -206,12 +200,6 @@ def set_latin_font(run, font_name, font_size=None, bold=None):
     rFonts = rPr.get_or_add_rFonts()
     rFonts.set(qn('w:ascii'), font_name)
     rFonts.set(qn('w:hAnsi'), font_name)
-
-    if bold is not None and not bold:
-        b = rPr.find(qn('w:b'))
-        if b is not None:
-            rPr.remove(b)
-
 
 def set_mixed_font(run, number_font, text_font, font_size=None, bold=None):
     """设置中西文复合字体。"""
@@ -229,12 +217,6 @@ def set_mixed_font(run, number_font, text_font, font_size=None, bold=None):
     rFonts.set(qn('w:eastAsia'), text_font)
     rFonts.set(qn('w:cs'), text_font)
     rFonts.set(qn('w:hint'), 'eastAsia')
-
-    if bold is not None and not bold:
-        b = rPr.find(qn('w:b'))
-        if b is not None:
-            rPr.remove(b)
-
 
 def add_page_break(para):
     """添加段前分页符"""
@@ -307,6 +289,7 @@ def format_paragraph_title(para, text, config):
         # 空格
         run_space = para.add_run(match.group(2))
         run_space.font.size = Pt(config['size'])
+        run_space.font.bold = config.get('bold', False)
         
         # 正文 - 复合字体
         run_text = para.add_run(match.group(3))
@@ -324,6 +307,7 @@ def format_paragraph_title(para, text, config):
         # 空格
         run_space = para.add_run(match.group(2))
         run_space.font.size = Pt(config['size'])
+        run_space.font.bold = config.get('bold', False)
         
         # 正文 - 复合字体
         run_text = para.add_run(match.group(3))
@@ -450,6 +434,8 @@ def process_spacing_rules(doc):
         # 需要空一行的情况
         need_one_empty = (
             (current_type == 'paragraph' and next_type == 'section') or
+            (current_type == 'article' and next_type == 'section') or
+            (current_type == 'article' and next_type == 'article') or
             (current_type == 'chapter' and next_type == 'section') or
             (current_type == 'paragraph' and next_type == 'article') or
             (current_type == 'section' and next_type == 'article')
@@ -474,6 +460,32 @@ def process_spacing_rules(doc):
     
     print("  段落间距处理完成")
     return True
+
+
+def iter_container_paragraphs(container):
+    """遍历正文、表格单元格、页眉或页脚中的段落。"""
+    yield from container.paragraphs
+    for table in container.tables:
+        for row in table.rows:
+            for cell in row.cells:
+                yield from iter_container_paragraphs(cell)
+
+
+def normalize_paragraph_spacing(doc):
+    """将全文段落（含表格、页眉页脚）的段前、段后间距设置为 0。"""
+    paragraphs = list(iter_container_paragraphs(doc))
+    for section in doc.sections:
+        paragraphs.extend(iter_container_paragraphs(section.header))
+        paragraphs.extend(iter_container_paragraphs(section.footer))
+
+    seen = set()
+    for para in paragraphs:
+        element_id = id(para._p)
+        if element_id in seen:
+            continue
+        seen.add(element_id)
+        para.paragraph_format.space_before = Pt(0)
+        para.paragraph_format.space_after = Pt(0)
 
 
 # ==================== 主函数 ====================
@@ -555,6 +567,7 @@ def format_word_document(input_path, output_path=None, config_overrides=None):
     
     # 处理段落间距规则
     process_spacing_rules(doc)
+    normalize_paragraph_spacing(doc)
     
     # 保存文档
     print(f"保存文档: {output_path}")
